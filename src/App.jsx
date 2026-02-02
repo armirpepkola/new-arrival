@@ -12,53 +12,77 @@ function App() {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
 
-    // 1. Define image source
     const image = new Image();
-    image.src = '/background.png'; // References public/background.png
+    image.src = '/background.png'; 
 
-    // 2. Wait for BOTH the image to load AND the font to be ready
     try {
       await Promise.all([
-        // Image Load Promise
         new Promise((resolve, reject) => {
           image.onload = resolve;
           image.onerror = reject;
         }),
-        // Font Load Promise (Crucial for preventing glitches)
         document.fonts.load('52px "Source Serif 4"')
       ]);
 
-      // 3. Clear canvas & Draw Background
+      // Drawing logic remains the same
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(image, 0, 0, 1080, 1920);
 
-      // 4. Configure Text
-      ctx.font = '72px "Source Serif 4"';
+      ctx.font = '52px "Source Serif 4"';
       ctx.fillStyle = 'white';
       ctx.textAlign = 'center';
       
-      // 5. Calculate Coordinates
-      // X: Center (1080 / 2)
-      // Y: 330px from bottom (1920 - 330)
       const x = 1080 / 2;
-      const y = 1920 - 335;
+      const y = 1920 - 330;
 
-      // 6. Draw Text
       ctx.fillText(text, x, y);
 
-      // 7. Trigger Download
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.9); // 0.9 = 90% quality
-      const link = document.createElement('a');
-      link.download = `story-${Date.now()}.jpg`;
-      link.href = dataUrl;
-      link.click();
+      // --- NEW EXPORT LOGIC STARTS HERE ---
+
+      // 1. Convert Canvas to Blob (Binary Large Object)
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          setIsGenerating(false);
+          return alert("Canvas to Blob failed");
+        }
+
+        // 2. Create a File object (Required for Web Share API)
+        const file = new File([blob], "my-story.png", { type: "image/png" });
+
+        // 3. Check if the browser supports sharing FILES (Mobile Safari does)
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: 'Your Created Story',
+              text: 'Check out this image!',
+            });
+            // If successful, the native sheet opened, and the user likely clicked "Save Image"
+          } catch (error) {
+            // User likely cancelled the share sheet. Do nothing or log it.
+            if (error.name !== 'AbortError') {
+              console.error('Error sharing:', error);
+            }
+          }
+        } 
+        // 4. FALLBACK: Desktop or older browsers (Original Download Logic)
+        else {
+          const dataUrl = canvas.toDataURL('image/png');
+          const link = document.createElement('a');
+          link.download = `story-${Date.now()}.png`;
+          link.href = dataUrl;
+          link.click();
+        }
+        
+        setIsGenerating(false); // Reset state here because toBlob is async
+      }, 'image/png'); // Specify Blob type
 
     } catch (error) {
       console.error("Error generating image:", error);
-      alert("Failed to load assets. Please try again.");
-    } finally {
+      alert("Failed to load assets.");
       setIsGenerating(false);
     }
+    // Note: Removed finally block for setIsGenerating because toBlob is a callback
   };
 
   return (
