@@ -28,12 +28,12 @@ function App() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(image, 0, 0, 1080, 1920);
 
-      ctx.font = '52px "Source Serif 4"';
+      ctx.font = '80px "Source Serif 4"';
       ctx.fillStyle = 'white';
       ctx.textAlign = 'center';
       
       const x = 1080 / 2;
-      const y = 1920 - 330;
+      const y = 1920 - 340;
 
       ctx.fillText(text, x, y);
 
